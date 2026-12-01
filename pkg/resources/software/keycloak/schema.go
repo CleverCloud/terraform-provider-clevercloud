@@ -57,6 +57,8 @@ func (r ResourceKeycloak) Schema(_ context.Context, req resource.SchemaRequest, 
 }
 
 func (r ResourceKeycloak) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, res *resource.ModifyPlanResponse) {
+	resources.ValidateAddonZone(ctx, r.Provider, "keycloak", req, res)
+
 	if req.Plan.Raw.IsNull() { // plan is null when calling Delete() methode
 		return
 	}

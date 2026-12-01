@@ -32,9 +32,9 @@ func (r *ResourceMatomo) Create(ctx context.Context, req resource.CreateRequest,
 
 	provider := pkg.LookupAddonProvider(*addonsProviders, "addon-matomo")
 
-	plan := pkg.FirstPlan(provider)
+	plan := pkg.FirstPlan(provider, appMatomo.Region.ValueString())
 	if plan == nil {
-		res.Diagnostics.AddError("at least 1 plan for addon is required", "no plans")
+		res.Diagnostics.AddError("no plan available for this add-on", pkg.NoPlanInRegion(provider, appMatomo.Region.ValueString()))
 		return
 	}
 

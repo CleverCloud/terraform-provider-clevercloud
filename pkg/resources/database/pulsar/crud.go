@@ -32,9 +32,9 @@ func (r *ResourcePulsar) Create(ctx context.Context, req resource.CreateRequest,
 	addonsProviders := addonsProvidersRes.Payload()
 
 	prov := pkg.LookupAddonProvider(*addonsProviders, "addon-pulsar")
-	addonPlan := pkg.FirstPlan(prov)
+	addonPlan := pkg.FirstPlan(prov, plan.Region.ValueString())
 	if addonPlan == nil {
-		resp.Diagnostics.AddError("at least 1 plan for addon is required", "no plans")
+		resp.Diagnostics.AddError("no plan available for this add-on", pkg.NoPlanInRegion(prov, plan.Region.ValueString()))
 		return
 	}
 

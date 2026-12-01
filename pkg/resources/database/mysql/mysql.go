@@ -3,6 +3,8 @@ package mysql
 import (
 	"context"
 
+	"go.clever-cloud.com/terraform-provider/pkg/resources"
+
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"go.clever-cloud.com/terraform-provider/pkg"
@@ -34,6 +36,8 @@ func (r *ResourceMySQL) Metadata(ctx context.Context, req resource.MetadataReque
 
 // ModifyPlan validates that encryption, backup, skip_log_bin, and direct_host_only options are only used with dedicated plans
 func (r *ResourceMySQL) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, res *resource.ModifyPlanResponse) {
+	resources.ValidateAddonZone(ctx, r.Provider, "mysql-addon", req, res)
+
 	if req.Plan.Raw.IsNull() { // Skip validation when deleting
 		return
 	}
