@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.clever-cloud.com/terraform-provider/pkg/resources"
+
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -34,6 +36,8 @@ func (r *ResourceMatomo) Metadata(ctx context.Context, req resource.MetadataRequ
 // cannot move to. The versions on offer are read from the add-on itself, so a
 // version asked for at creation is only checked by the API, at apply.
 func (r *ResourceMatomo) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, res *resource.ModifyPlanResponse) {
+	resources.ValidateAddonZone(ctx, r.Provider, "addon-matomo", req, res)
+
 	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() || r.Provider == nil || r.Client() == nil {
 		return
 	}

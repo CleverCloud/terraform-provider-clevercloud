@@ -33,9 +33,9 @@ func (r *ResourceOtoroshi) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddError("Otoroshi provider doesn't exist", fmt.Sprintf("available providers are: %s", strings.Join(pkg.AddonProvidersAsList(*addonsProviders), ", ")))
 		return
 	}
-	plan := pkg.FirstPlan(provider)
+	plan := pkg.FirstPlan(provider, state.Region.ValueString())
 	if plan == nil {
-		resp.Diagnostics.AddError("at least 1 plan for addon is required", "no plans")
+		resp.Diagnostics.AddError("no plan available for this add-on", pkg.NoPlanInRegion(provider, state.Region.ValueString()))
 		return
 	}
 

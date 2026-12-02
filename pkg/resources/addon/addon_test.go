@@ -147,3 +147,30 @@ func TestAccAddon_LowercasePlanDoesNotDrift(t *testing.T) {
 		},
 	})
 }
+
+// TestAccAddon_RegionNotOffered checks that a region the chosen plan is not
+// offered in is refused at plan time, before anything is created.
+func TestAccAddon_RegionNotOffered(t *testing.T) {
+	t.Parallel()
+	rName := acctest.RandomWithPrefix("tf-test-addon")
+	config := helper.NewProvider("clevercloud").SetOrganisation(tests.ORGANISATION).Append(helper.NewRessource(
+		"clevercloud_addon",
+		rName,
+		helper.SetKeyValues(map[string]any{
+			"name":                 rName,
+			"region":               "rbx",
+			"plan":                 "dev", // a shared plan, offered in few regions
+			"third_party_provider": "mysql-addon",
+		}),
+	)).String()
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 tests.ExpectOrganisation(t),
+		ProtoV6ProviderFactories: tests.ProtoV6Provider,
+		CheckDestroy:             tests.CheckDestroy(t.Context()),
+		Steps: []resource.TestStep{{
+			Config:      config,
+			ExpectError: regexp.MustCompile(`Region not available for this plan`),
+		}},
+	})
+}

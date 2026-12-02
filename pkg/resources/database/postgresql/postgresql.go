@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.clever-cloud.com/terraform-provider/pkg/resources"
+
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -110,6 +112,8 @@ func (r *ResourcePostgreSQL) UpgradeState(ctx context.Context) map[int64]resourc
 
 // ModifyPlan validates that encryption, backup, and locale options are only used with dedicated plans
 func (r *ResourcePostgreSQL) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, res *resource.ModifyPlanResponse) {
+	resources.ValidateAddonZone(ctx, r.Provider, "postgresql-addon", req, res)
+
 	tflog.Debug(ctx, "ModifyPlan called for PostgreSQL")
 
 	if req.Plan.Raw.IsNull() { // Skip validation when deleting

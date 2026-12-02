@@ -32,7 +32,11 @@ func (r *ResourceFSBucket) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddError("failed to find fs-bucket provider", "")
 		return
 	}
-	plan := prov.Plans[0]
+	plan := pkg.FirstPlan(prov, fsbucket.Region.ValueString())
+	if plan == nil {
+		resp.Diagnostics.AddError("no plan available for this add-on", pkg.NoPlanInRegion(prov, fsbucket.Region.ValueString()))
+		return
+	}
 
 	addonReq := models.WannabeAddonProvision{
 		Name:       fsbucket.Name.ValueString(),
