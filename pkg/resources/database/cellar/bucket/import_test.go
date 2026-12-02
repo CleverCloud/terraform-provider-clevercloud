@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/minio/minio-go/v7"
 	"go.clever-cloud.com/terraform-provider/pkg"
@@ -186,8 +187,14 @@ func TestAccCellarBucket_importExisting(t *testing.T) {
 				return cellarIDFrom(state) + "/" + rName, nil
 			},
 		}, {
-			Config:   withBucket,
-			PlanOnly: true,
+			// Applied, not only planned: the import records no dependency, and the
+			// destroy orders resources from the state alone. Without this apply the
+			// Cellar is deleted alongside the bucket, which suspends the credentials
+			// the bucket deletion needs.
+			Config: withBucket,
+			ConfigPlanChecks: tfresource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
 		}},
 	})
 }
