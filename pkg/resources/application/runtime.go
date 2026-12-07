@@ -41,27 +41,28 @@ type TCPRedirection struct {
 
 // Runtime represents the common fields for all application runtimes
 type Runtime struct {
-	ID               types.String             `tfsdk:"id"`
-	Name             types.String             `tfsdk:"name"`
-	Description      types.String             `tfsdk:"description"`
-	Tags             types.Set                `tfsdk:"tags"`
-	MinInstanceCount types.Int64              `tfsdk:"min_instance_count"`
-	MaxInstanceCount types.Int64              `tfsdk:"max_instance_count"`
-	SmallestFlavor   types.String             `tfsdk:"smallest_flavor"`
-	BiggestFlavor    types.String             `tfsdk:"biggest_flavor"`
-	BuildFlavor      types.String             `tfsdk:"build_flavor"`
-	Region           types.String             `tfsdk:"region"`
-	StickySessions   types.Bool               `tfsdk:"sticky_sessions"`
-	RedirectHTTPS    types.Bool               `tfsdk:"redirect_https"`
-	CancelOnPush     types.Bool               `tfsdk:"cancel_on_push"`
-	VHosts           types.Set                `tfsdk:"vhosts"`
-	DeployURL        types.String             `tfsdk:"deploy_url"`
-	Dependencies     types.Set                `tfsdk:"dependencies"`
-	Networkgroups    types.Set                `tfsdk:"networkgroups"`
-	Deployment       *attributes.Deployment   `tfsdk:"deployment"`
-	Hooks            *attributes.Hooks        `tfsdk:"hooks"`
-	Integrations     *attributes.Integrations `tfsdk:"integrations"`
-	Redirection      *TCPRedirection          `tfsdk:"redirection"`
+	ID                        types.String             `tfsdk:"id"`
+	Name                      types.String             `tfsdk:"name"`
+	Description               types.String             `tfsdk:"description"`
+	Tags                      types.Set                `tfsdk:"tags"`
+	MinInstanceCount          types.Int64              `tfsdk:"min_instance_count"`
+	MaxInstanceCount          types.Int64              `tfsdk:"max_instance_count"`
+	SmallestFlavor            types.String             `tfsdk:"smallest_flavor"`
+	BiggestFlavor             types.String             `tfsdk:"biggest_flavor"`
+	BuildFlavor               types.String             `tfsdk:"build_flavor"`
+	Region                    types.String             `tfsdk:"region"`
+	StickySessions            types.Bool               `tfsdk:"sticky_sessions"`
+	RedirectHTTPS             types.Bool               `tfsdk:"redirect_https"`
+	CancelOnPush              types.Bool               `tfsdk:"cancel_on_push"`
+	RedeployOnLinkedEnvChange types.Bool               `tfsdk:"redeploy_on_linked_env_change"`
+	VHosts                    types.Set                `tfsdk:"vhosts"`
+	DeployURL                 types.String             `tfsdk:"deploy_url"`
+	Dependencies              types.Set                `tfsdk:"dependencies"`
+	Networkgroups             types.Set                `tfsdk:"networkgroups"`
+	Deployment                *attributes.Deployment   `tfsdk:"deployment"`
+	Hooks                     *attributes.Hooks        `tfsdk:"hooks"`
+	Integrations              *attributes.Integrations `tfsdk:"integrations"`
+	Redirection               *TCPRedirection          `tfsdk:"redirection"`
 
 	// Env
 	AppFolder          types.String `tfsdk:"app_folder"`

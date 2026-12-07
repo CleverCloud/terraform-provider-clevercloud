@@ -82,6 +82,12 @@ var runtimeCommon = map[string]schema.Attribute{
 		Default:             booldefault.StaticBool(false),
 		Computed:            true,
 	},
+	"redeploy_on_linked_env_change": schema.BoolAttribute{
+		Optional:            true,
+		MarkdownDescription: "Redeploy the application when the environment of a linked add-on or of an application it depends on changes. When `false`, the new values are applied at its next deployment; an add-on migration (plan or region change) still redeploys it",
+		Default:             booldefault.StaticBool(true),
+		Computed:            true,
+	},
 	"vhosts": schema.SetNestedAttribute{
 		MarkdownDescription: "List of virtual hosts",
 		Optional:            true,
