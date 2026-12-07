@@ -42,8 +42,11 @@ jobs:
         go-version-file: 'go.mod'
     - name: Setup Terraform
       id: setup-terraform
-      uses: hashicorp/setup-terraform@v4
+      # Pinned to a commit and a release that predate a reported compromise of
+      # HashiCorp's CI (2026-12-05): a moved tag or a newer release is not taken.
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       with:
+        terraform_version: 1.17.3
         terraform_wrapper: false
     - name: Acceptance Tests
       # haskell is excluded here: it runs in its own job below, with a longer timeout
@@ -68,8 +71,11 @@ jobs:
         go-version-file: 'go.mod'
     - name: Setup Terraform
       id: setup-terraform
-      uses: hashicorp/setup-terraform@v4
+      # Pinned to a commit and a release that predate a reported compromise of
+      # HashiCorp's CI (2026-12-05): a moved tag or a newer release is not taken.
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       with:
+        terraform_version: 1.17.3
         terraform_wrapper: false
     - name: Acceptance Tests (kubernetes)
       run: go test -p 1 ./pkg/resources/kubernetes/... -v -timeout 40m
@@ -93,8 +99,11 @@ jobs:
         go-version-file: 'go.mod'
     - name: Setup Terraform
       id: setup-terraform
-      uses: hashicorp/setup-terraform@v4
+      # Pinned to a commit and a release that predate a reported compromise of
+      # HashiCorp's CI (2026-12-05): a moved tag or a newer release is not taken.
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       with:
+        terraform_version: 1.17.3
         terraform_wrapper: false
     - name: Acceptance Tests (haskell)
       run: go test ./pkg/resources/application/haskell/... -v -timeout 40m
