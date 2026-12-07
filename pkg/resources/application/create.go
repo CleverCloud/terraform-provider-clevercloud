@@ -217,7 +217,9 @@ func wannabeApplication(runtime *Runtime, instance *models.AvailableInstanceView
 		ForceHTTPS:     pkg.Ptr(FromForceHTTPS(runtime.RedirectHTTPS.ValueBool())),
 		Zone:           pkg.Ptr(runtime.Region.ValueString()),
 		CancelOnPush:   pkg.Ptr(runtime.CancelOnPush.ValueBool()),
-		SeparateBuild:  pkg.Ptr(false),
+		// A null attribute (no plan yet) is sent as the API default, not as false.
+		RedeployOnLinkedEnvChange: pkg.Ptr(runtime.RedeployOnLinkedEnvChange.IsNull() || runtime.RedeployOnLinkedEnvChange.ValueBool()),
+		SeparateBuild:             pkg.Ptr(false),
 		// Create and Update stop on the diagnostics of the lookup, so instance is set here.
 		InstanceType:    pkg.Ptr(instance.Type),
 		InstanceVariant: pkg.Ptr(instance.Variant.ID),

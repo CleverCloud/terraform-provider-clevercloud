@@ -66,6 +66,7 @@ environment = { for k, v in {
 - `opcache_preload` (String) Path of a PHP script preloaded into the OPcache at server startup (`CC_OPCACHE_PRELOAD`)
 - `php_version` (String) PHP version (Default: 8) (`CC_PHP_VERSION`)
 - `realpath_cache_ttl` (Number) Time-to-live of the PHP realpath cache entries, in seconds, 120 by default (`CC_REALPATH_CACHE_TTL`)
+- `redeploy_on_linked_env_change` (Boolean) Redeploy the application when the environment of a linked add-on or of an application it depends on changes. When `false`, the new values are applied at its next deployment; an add-on migration (plan or region change) still redeploys it
 - `redirect_https` (Boolean) Redirect client from plain to TLS port
 - `redirection` (Attributes) Expose the application local port 4040 on an external TCP port ([TCP redirections](https://www.clever.cloud/developers/doc/administrate/tcp-redirections/)) (see [below for nested schema](#nestedatt--redirection))
 - `redis_sessions` (Boolean) Use a linked Redis instance to store sessions (Default: false) (`SESSION_TYPE`)
