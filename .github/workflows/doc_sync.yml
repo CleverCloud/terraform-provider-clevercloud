@@ -31,8 +31,11 @@ jobs:
       # Provide a Terraform CLI on PATH so tfplugindocs uses it instead of
       # hc-install's GPG-verified download (HashiCorp's signing key periodically expires).
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
+        # Pinned to a commit and a release that predate a reported compromise of
+        # HashiCorp's CI (2026-12-05): a moved tag or a newer release is not taken.
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
+          terraform_version: 1.17.3
           terraform_wrapper: false
       - name: Install tfplugindocs
         run: go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs
