@@ -17,8 +17,8 @@ require (
 	github.com/hashicorp/terraform-plugin-testing v1.13.3
 	github.com/minio/minio-go/v7 v7.0.95
 	github.com/miton18/helper v0.0.4
-	go.clever-cloud.dev/client v0.1.9
-	go.clever-cloud.dev/sdk v0.14.0
+	go.clever-cloud.dev/client v0.1.10-0.20261207140754-2b68f877a20f
+	go.clever-cloud.dev/sdk v0.15.0
 	go.opentelemetry.io/otel v1.43.0
 	golang.org/x/exp v0.0.0-20251017212417-90e834f514db
 )
