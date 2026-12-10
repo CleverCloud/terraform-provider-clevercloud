@@ -23,6 +23,7 @@ jobs:
           - database/cellar
           - database/fsbucket
           - database/materiakv
+          - database/materiats
           # - database/mongodb
           # - database/mysql
           # - database/postgresql

@@ -32,6 +32,7 @@ import (
 	"go.clever-cloud.com/terraform-provider/pkg/resources/database/elasticsearch"
 	"go.clever-cloud.com/terraform-provider/pkg/resources/database/fsbucket"
 	"go.clever-cloud.com/terraform-provider/pkg/resources/database/materiakv"
+	"go.clever-cloud.com/terraform-provider/pkg/resources/database/materiats"
 	"go.clever-cloud.com/terraform-provider/pkg/resources/database/mongodb"
 	"go.clever-cloud.com/terraform-provider/pkg/resources/database/mysql"
 	"go.clever-cloud.com/terraform-provider/pkg/resources/database/postgresql"
@@ -66,6 +67,7 @@ var Resources = []func() resource.Resource{
 	java.NewResourceJava("maven"),
 	linux.NewResourceLinux,
 	materiakv.NewResourceMateriaKV,
+	materiats.NewResourceMateriaTS,
 	metabase.NewResourceMetabase,
 	mongodb.NewResourceMongoDB,
 	mysql.NewResourceMySQL,
