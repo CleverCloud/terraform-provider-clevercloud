@@ -92,7 +92,7 @@ func checkDestroy(ctx context.Context, state *terraform.State) error {
 			resourceType == "clevercloud_fsbucket",
 			resourceType == "clevercloud_keycloak",
 			resourceType == "clevercloud_kubernetes",
-			resourceType == "clevercloud_materiakv",
+			resourceType == "clevercloud_materia_kv",
 			resourceType == "clevercloud_matomo",
 			resourceType == "clevercloud_metabase",
 			resourceType == "clevercloud_mongodb",
