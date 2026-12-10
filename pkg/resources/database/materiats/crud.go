@@ -17,6 +17,18 @@ import (
 
 // Create a new resource
 func (r *ResourceMateriaTS) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	// remove when going to beta public
+	resp.Diagnostics.AddWarning(
+		"Did you request product activation ?",
+		"this product is not yet public and you need a support ticket to enable it on your organisation",
+	)
+
+	// remove when GA
+	resp.Diagnostics.AddWarning(
+		"Materia TS product support is in beta",
+		"It can break at any time, use it at your own risks",
+	)
+
 	ts := helper.PlanFrom[MateriaTS](ctx, req.Plan, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
