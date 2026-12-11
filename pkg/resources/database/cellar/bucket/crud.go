@@ -3,13 +3,33 @@ package bucket
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
-	minio "github.com/minio/minio-go/v7"
+	"go.clever-cloud.com/terraform-provider/pkg"
 	"go.clever-cloud.com/terraform-provider/pkg/helper"
-	"go.clever-cloud.com/terraform-provider/pkg/s3"
+	"go.clever-cloud.dev/sdk/models"
+	"go.clever-cloud.dev/sdk/services/cellar"
 )
+
+// cellarRealID returns the real ID (cellar_xxx) the Cellar API takes, from the
+// cellar_id of the configuration, which may also be the add-on ID (addon_xxx).
+// found is false when the add-on no longer exists.
+func (r *ResourceCellarBucket) cellarRealID(ctx context.Context, cellarID string) (realID string, found bool, err error) {
+	if !strings.HasPrefix(cellarID, "addon_") {
+		return cellarID, true, nil
+	}
+
+	res := r.SDK.V2().Organisations().ID(r.Organization()).Addons().Addonid(cellarID).GetAddon(ctx)
+	if res.IsNotFoundError() {
+		return "", false, nil
+	}
+	if res.HasError() {
+		return "", false, res.Error()
+	}
+
+	return pkg.Deref(res.Payload().RealID), true, nil
+}
 
 // Create a new resource
 func (r *ResourceCellarBucket) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -18,21 +38,20 @@ func (r *ResourceCellarBucket) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	cellarEnvRes := r.SDK.V2().Organisations().ID(r.Organization()).Addons().Addonid(bucket.CellarID.ValueString()).Env().GetAddonEnvironment(ctx)
-	if cellarEnvRes.HasError() {
-		resp.Diagnostics.AddError(fmt.Sprintf("create: failed to get cellar env %s", bucket.CellarID.String()), cellarEnvRes.Error().Error())
+	realID, found, err := r.cellarRealID(ctx, bucket.CellarID.ValueString())
+	if err == nil && !found {
+		err = fmt.Errorf("add-on %s not found", bucket.CellarID.ValueString())
+	}
+	if err != nil {
+		resp.Diagnostics.AddError("failed to find Cellar "+bucket.CellarID.ValueString(), err.Error())
 		return
 	}
 
-	minioClient, err := s3.MinioClientFromEnvsFor(*cellarEnvRes.Payload())
-	if err != nil {
-		resp.Diagnostics.AddError("failed to setup S3 client", err.Error())
-		return
-	}
-
-	err = minioClient.MakeBucket(ctx, bucket.Name.ValueString(), minio.MakeBucketOptions{})
-	if err != nil {
-		resp.Diagnostics.AddError("failed to create bucket", err.Error())
+	res := cellar.CreateCellarBucket(ctx, r.Client(), pkg.Tracer, r.Organization(), realID, &models.WannabeBucket{
+		Name: bucket.Name.ValueString(),
+	})
+	if res.HasError() {
+		resp.Diagnostics.AddError("failed to create bucket", res.Error().Error())
 		return
 	}
 
@@ -41,43 +60,38 @@ func (r *ResourceCellarBucket) Create(ctx context.Context, req resource.CreateRe
 
 // Read resource information
 func (r *ResourceCellarBucket) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	cellar := helper.StateFrom[CellarBucket](ctx, req.State, &resp.Diagnostics)
+	bucket := helper.StateFrom[CellarBucket](ctx, req.State, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	if cellar.Name.ValueString() == "" {
+	if bucket.Name.ValueString() == "" {
 		resp.State.RemoveResource(ctx)
 		return
 	}
 
-	cellarEnvRes := r.SDK.V2().Organisations().ID(r.Organization()).Addons().Addonid(cellar.CellarID.ValueString()).Env().GetAddonEnvironment(ctx)
-	if cellarEnvRes.IsNotFoundError() {
-		resp.State.RemoveResource(ctx)
-		return
-	}
-	if cellarEnvRes.HasError() {
-		resp.Diagnostics.AddError(fmt.Sprintf("read: failed to get cellar env %s", cellar.CellarID.String()), cellarEnvRes.Error().Error())
-		return
-	}
-
-	minioClient, err := s3.MinioClientFromEnvsFor(*cellarEnvRes.Payload())
+	realID, found, err := r.cellarRealID(ctx, bucket.CellarID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("failed to setup S3 client", err.Error())
+		resp.Diagnostics.AddError("failed to find Cellar "+bucket.CellarID.ValueString(), err.Error())
 		return
 	}
-
-	exists, err := minioClient.BucketExists(ctx, cellar.Name.ValueString())
-	if err != nil {
-		resp.Diagnostics.AddError("failed to check bucket existence", err.Error())
-		return
-	}
-	if !exists {
+	if !found {
 		resp.State.RemoveResource(ctx)
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, cellar)...)
+	// 404 for a bucket, and for a Cellar, that no longer exists
+	res := cellar.GetCellarBucket(ctx, r.Client(), pkg.Tracer, r.Organization(), realID, bucket.Name.ValueString())
+	if res.IsNotFoundError() {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	if res.HasError() {
+		resp.Diagnostics.AddError("failed to get bucket", res.Error().Error())
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, bucket)...)
 }
 
 // Update resource
@@ -120,73 +134,21 @@ func (r *ResourceCellarBucket) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 
-	cellarEnvRes := r.SDK.V2().Organisations().ID(r.Organization()).Addons().Addonid(bucket.CellarID.ValueString()).Env().GetAddonEnvironment(ctx)
-	if cellarEnvRes.HasError() {
-		resp.Diagnostics.AddError("delete: failed to get cellar env", cellarEnvRes.Error().Error())
-		return
-	}
-
-	minioClient, err := s3.MinioClientFromEnvsFor(*cellarEnvRes.Payload())
+	realID, found, err := r.cellarRealID(ctx, bucket.CellarID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("failed to setup S3 client", err.Error())
+		resp.Diagnostics.AddError("failed to find Cellar "+bucket.CellarID.ValueString(), err.Error())
 		return
 	}
-
-	exists, err := minioClient.BucketExists(ctx, bucket.Name.ValueString())
-	if err != nil {
-		resp.Diagnostics.AddError("failed to check bucket existence", err.Error())
-		return
-	}
-	if !exists {
+	if !found {
 		resp.State.RemoveResource(ctx)
 		return
 	}
 
-	// The listing goroutine keeps its errors to itself: diagnostics are only
-	// written from this goroutine, once the listing is over.
-	toRemove := make(chan minio.ObjectInfo, 500)
-	listDone := make(chan struct{})
-	var listErrs []error
-	// Recursive: without it the listing stops at the first "/" of a key and only
-	// reports the prefix, so the objects stored under one are never removed and
-	// the bucket cannot be deleted.
-	objects := minioClient.ListObjectsIter(ctx, bucket.Name.ValueString(), minio.ListObjectsOptions{Recursive: true})
-	go func() {
-		defer close(listDone)
-		defer close(toRemove)
-		for object := range objects {
-			if err := object.Err; err != nil {
-				listErrs = append(listErrs, err)
-				continue
-			}
-
-			select {
-			case toRemove <- object:
-			case <-ctx.Done():
-				return
-			}
-			tflog.Debug(ctx, "sending object for deletion", map[string]any{
-				"key":            object.Key,
-				"isDeleteMarker": object.IsDeleteMarker,
-				"metas":          object.Metadata,
-			})
-		}
-		tflog.Debug(ctx, "All objects has been send for deletion")
-	}()
-
-	errs := minioClient.RemoveObjects(ctx, bucket.Name.ValueString(), toRemove, minio.RemoveObjectsOptions{})
-	for err := range errs {
-		resp.Diagnostics.AddError("failed to remove object", err.Error())
-	}
-	<-listDone
-	for _, err := range listErrs {
-		resp.Diagnostics.AddError("failed to list bucket objects for deletion", err.Error())
-	}
-	tflog.Debug(ctx, "all object has been deleted")
-
-	err = minioClient.RemoveBucket(ctx, bucket.Name.ValueString())
-	if err != nil {
-		resp.Diagnostics.AddError("failed to delete bucket", err.Error())
+	// purgeObjects: the API deletes the objects first, those stored under a
+	// prefix included, else it refuses a non-empty bucket
+	res := cellar.DeleteCellarBucket(ctx, r.Client(), pkg.Tracer, r.Organization(), realID, bucket.Name.ValueString(), cellar.WithPurgeobjects(true))
+	if res.HasError() && !res.IsNotFoundError() {
+		resp.Diagnostics.AddError("failed to delete bucket", res.Error().Error())
 		return
 	}
 

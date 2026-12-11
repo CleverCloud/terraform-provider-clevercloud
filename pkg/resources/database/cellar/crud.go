@@ -8,9 +8,9 @@ import (
 	"go.clever-cloud.com/terraform-provider/pkg"
 	"go.clever-cloud.com/terraform-provider/pkg/helper"
 	"go.clever-cloud.com/terraform-provider/pkg/resources"
-	"go.clever-cloud.com/terraform-provider/pkg/s3"
 	"go.clever-cloud.dev/sdk/models"
 	"go.clever-cloud.dev/sdk/services/addons"
+	cellarapi "go.clever-cloud.dev/sdk/services/cellar"
 )
 
 // Create a new resource
@@ -52,21 +52,19 @@ func (r *ResourceCellar) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	addonRes := res.Payload()
-	tflog.Debug(ctx, "get add-on env vars", map[string]any{"cellar": addonRes.RealID})
+	tflog.Debug(ctx, "get Cellar credentials", map[string]any{"cellar": addonRes.RealID})
 
 	cellar.ID = pkg.FromStr(pkg.Deref(addonRes.RealID))
 
 	// the add-on exists from here on: save it before anything else can fail
 	resp.Diagnostics.Append(resp.State.Set(ctx, cellar)...)
 
-	envRes := r.SDK.V2().Organisations().ID(r.Organization()).Addons().Addonid(pkg.Deref(addonRes.RealID)).Env().GetAddonEnvironment(ctx)
-	if envRes.HasError() {
-		resp.Diagnostics.AddError("failed to get add-on env vars", envRes.Error().Error())
+	credsRes := cellarapi.GetCellarCredentials(ctx, r.Client(), pkg.Tracer, r.Organization(), pkg.Deref(addonRes.RealID))
+	if credsRes.HasError() {
+		resp.Diagnostics.AddError("failed to get Cellar credentials", credsRes.Error().Error())
 		return
 	}
-	envVars := envRes.Payload()
-
-	creds := s3.FromEnvVars(*envVars)
+	creds := credsRes.Payload()
 	cellar.Host = pkg.FromStr(creds.Host)
 	cellar.KeyID = pkg.FromStr(creds.KeyID)
 	cellar.KeySecret = pkg.FromStr(creds.KeySecret)
@@ -101,14 +99,13 @@ func (r *ResourceCellar) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	addon := addonRes.Payload()
 
-	addonEnvRes := r.SDK.V2().Organisations().ID(r.Organization()).Addons().Addonid(cellar.ID.ValueString()).Env().GetAddonEnvironment(ctx)
-	if addonEnvRes.HasError() {
-		resp.Diagnostics.AddError("failed to get add-on env", addonEnvRes.Error().Error())
+	credsRes := cellarapi.GetCellarCredentials(ctx, r.Client(), pkg.Tracer, r.Organization(), cellar.ID.ValueString())
+	if credsRes.HasError() {
+		resp.Diagnostics.AddError("failed to get Cellar credentials", credsRes.Error().Error())
 		return
 	}
-	addonEnv := addonEnvRes.Payload()
+	creds := credsRes.Payload()
 
-	creds := s3.FromEnvVars(*addonEnv)
 	cellar.Name = pkg.FromStr(pkg.Deref(addon.Name))
 	cellar.Region = pkg.FromStr(addon.Region)
 	cellar.Host = pkg.FromStr(creds.Host)
