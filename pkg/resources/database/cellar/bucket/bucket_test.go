@@ -3,17 +3,13 @@ package bucket_test
 import (
 	_ "embed"
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/minio/minio-go/v7"
-	"go.clever-cloud.com/terraform-provider/pkg"
 	"go.clever-cloud.com/terraform-provider/pkg/helper"
-	"go.clever-cloud.com/terraform-provider/pkg/s3"
 	"go.clever-cloud.com/terraform-provider/pkg/tests"
 	"go.clever-cloud.dev/client"
 )
@@ -97,16 +93,6 @@ func TestAccCellarBucket_deleteNonEmpty(t *testing.T) {
 				cellarID := resourceState.Primary.Attributes["cellar_id"]
 				bucketName := resourceState.Primary.Attributes["id"]
 
-				res := pkg.SDK(cc).V2().Organisations().ID(tests.ORGANISATION).Addons().Addonid(cellarID).Env().GetAddonEnvironment(ctx)
-				if res.HasError() {
-					return fmt.Errorf("failed to get cellar env: %s", res.Error().Error())
-				}
-
-				minioClient, err := s3.MinioClientFromEnvsFor(*res.Payload())
-				if err != nil {
-					return fmt.Errorf("failed to create S3 client: %s", err.Error())
-				}
-
 				objectContent := "This is test content to make the bucket non-empty"
 				// at the root, under a prefix, under nested prefixes, and where the
 				// S3 backend of Terraform stores the state of a workspace
@@ -116,18 +102,8 @@ func TestAccCellarBucket_deleteNonEmpty(t *testing.T) {
 					"dir/sub/test-object.txt",
 					"env:/staging/terraform.tfstate",
 				} {
-					_, err = minioClient.PutObject(
-						ctx,
-						bucketName,
-						objectName,
-						strings.NewReader(objectContent),
-						int64(len(objectContent)),
-						minio.PutObjectOptions{
-							ContentType: "text/plain",
-						},
-					)
-					if err != nil {
-						return fmt.Errorf("failed to upload test object %s: %s", objectName, err.Error())
+					if err := putObject(ctx, cc, cellarID, bucketName, objectName, objectContent); err != nil {
+						return err
 					}
 
 					t.Logf("Successfully uploaded object '%s' to bucket '%s'", objectName, bucketName)
