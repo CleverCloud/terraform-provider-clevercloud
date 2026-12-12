@@ -27,22 +27,27 @@ func (r *ResourceConfigProvider) Create(ctx context.Context, req resource.Create
 
 	provider := pkg.LookupAddonProvider(*addonsProviders, "config-provider")
 
-	plan := pkg.FirstPlan(provider)
-	if plan == nil {
-		res.Diagnostics.AddError("at least 1 plan for addon is required", "no plans")
-		return
+	// The add-on has no region of its own, but the create API wants one the
+	// provider and its plan are offered in.
+	var plan *models.AddonPlanView
+	region := ""
+	if provider != nil {
+		for _, candidate := range provider.Regions {
+			if plan = pkg.FirstPlan(provider, candidate); plan != nil {
+				region = candidate
+				break
+			}
+		}
 	}
-
-	if len(provider.Regions) == 0 {
-		res.Diagnostics.AddError("at least 1 region for addon is required", "no regions")
+	if plan == nil {
+		res.Diagnostics.AddError("no plan available for this add-on", "the add-on provider has no plan offered in one of its regions")
 		return
 	}
 
 	addonReq := models.WannabeAddonProvision{
-		Name: addonConfigProvider.Name.ValueString(),
-		Plan: plan.ID,
-		// Unused by this add-on, but the create API validates it against the provider's own regions.
-		Region:     provider.Regions[0],
+		Name:       addonConfigProvider.Name.ValueString(),
+		Plan:       plan.ID,
+		Region:     region,
 		ProviderID: "config-provider",
 	}
 

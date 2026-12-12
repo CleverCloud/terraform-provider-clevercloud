@@ -1,6 +1,7 @@
 package pkg
 
 import (
+	"slices"
 	"strings"
 
 	"go.clever-cloud.dev/sdk/models"
@@ -34,12 +35,43 @@ func ProviderPlansAsList(provider *models.AddonProviderInfoFullView) []string {
 	})
 }
 
-// FirstPlan returns the first plan of a provider, nil when it has none.
-func FirstPlan(provider *models.AddonProviderInfoFullView) *models.AddonPlanView {
-	if provider == nil || len(provider.Plans) == 0 {
+// FirstPlan returns the first plan of a provider that can be provisioned in
+// region, nil when none can.
+func FirstPlan(provider *models.AddonProviderInfoFullView, region string) *models.AddonPlanView {
+	if provider == nil {
 		return nil
 	}
-	return &provider.Plans[0]
+
+	return First(provider.Plans, func(plan models.AddonPlanView) bool {
+		return PlanOffersZone(&plan, region)
+	})
+}
+
+// PlanOffersZone reports whether the catalogue offers the plan in zone. A plan
+// that lists no zone at all is not judged here: the API decides.
+func PlanOffersZone(plan *models.AddonPlanView, zone string) bool {
+	return len(plan.Zones) == 0 || slices.Contains(plan.Zones, zone)
+}
+
+// NoPlanInRegion words the error of a FirstPlan that found nothing.
+func NoPlanInRegion(provider *models.AddonProviderInfoFullView, region string) string {
+	if provider == nil || len(provider.Plans) == 0 {
+		return "the add-on provider has no plan"
+	}
+	return "not offered in region " + region + ", available regions: " + strings.Join(ProviderZones(provider), ", ")
+}
+
+// ProviderZones lists the zones at least one plan of the provider is offered in.
+func ProviderZones(provider *models.AddonProviderInfoFullView) []string {
+	zones := []string{}
+	if provider == nil {
+		return zones
+	}
+	for _, plan := range provider.Plans {
+		zones = append(zones, plan.Zones...)
+	}
+	slices.Sort(zones)
+	return slices.Compact(zones)
 }
 
 // IsDedicatedPlan reports whether the plan is dedicated, from its "is-dedicated"

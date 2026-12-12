@@ -28,9 +28,9 @@ func (r *ResourceMetabase) Create(ctx context.Context, req resource.CreateReques
 	addonsProviders := addonsProvidersRes.Payload()
 
 	prov := pkg.LookupAddonProvider(*addonsProviders, "metabase")
-	plan := pkg.FirstPlan(prov)
+	plan := pkg.FirstPlan(prov, mb.Region.ValueString())
 	if plan == nil {
-		resp.Diagnostics.AddError("at least 1 plan for addon is required", "no plans")
+		resp.Diagnostics.AddError("no plan available for this add-on", pkg.NoPlanInRegion(prov, mb.Region.ValueString()))
 		return
 	}
 

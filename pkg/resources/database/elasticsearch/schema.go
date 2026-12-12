@@ -156,6 +156,8 @@ func (r *ResourceElasticsearch) Schema(_ context.Context, req resource.SchemaReq
 }
 
 func (r *ResourceElasticsearch) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, res *resource.ModifyPlanResponse) {
+	resources.ValidateAddonZone(ctx, r.Provider, "es-addon", req, res)
+
 	if req.Plan.Raw.IsNull() { // Skip validation when deleting
 		return
 	}

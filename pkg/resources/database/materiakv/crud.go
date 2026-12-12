@@ -31,9 +31,9 @@ func (r *ResourceMateriaKV) Create(ctx context.Context, req resource.CreateReque
 	addonsProviders := addonsProvidersRes.Payload()
 	provider := pkg.LookupAddonProvider(*addonsProviders, "kv")
 
-	plan := pkg.FirstPlan(provider)
+	plan := pkg.FirstPlan(provider, kv.Region.ValueString())
 	if plan == nil {
-		resp.Diagnostics.AddError("at least 1 plan for addon is required", "no plans")
+		resp.Diagnostics.AddError("no plan available for this add-on", pkg.NoPlanInRegion(provider, kv.Region.ValueString()))
 		return
 	}
 

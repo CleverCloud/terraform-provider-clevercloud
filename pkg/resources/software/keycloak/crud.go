@@ -25,9 +25,9 @@ func (r *ResourceKeycloak) Create(ctx context.Context, req resource.CreateReques
 	addonsProviders := addonsProvidersRes.Payload()
 	provider := pkg.LookupAddonProvider(*addonsProviders, "keycloak")
 
-	addonPlan := pkg.FirstPlan(provider)
+	addonPlan := pkg.FirstPlan(provider, plan.Region.ValueString())
 	if addonPlan == nil {
-		res.Diagnostics.AddError("at least 1 plan for addon is required", "no plans")
+		res.Diagnostics.AddError("no plan available for this add-on", pkg.NoPlanInRegion(provider, plan.Region.ValueString()))
 		return
 	}
 

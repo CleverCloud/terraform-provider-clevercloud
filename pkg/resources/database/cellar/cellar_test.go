@@ -57,3 +57,25 @@ func TestAccCellar_basic(t *testing.T) {
 		CheckDestroy: tests.CheckDestroy(ctx),
 	})
 }
+
+// TestAccCellar_RegionNotOffered checks that a region the add-on is not
+// offered in is refused at plan time, before anything is created.
+func TestAccCellar_RegionNotOffered(t *testing.T) {
+	t.Parallel()
+	rName := acctest.RandomWithPrefix("tf-test-cellar")
+	config := helper.NewProvider("clevercloud").SetOrganisation(tests.ORGANISATION).Append(helper.NewRessource(
+		"clevercloud_cellar",
+		rName,
+		helper.SetKeyValues(map[string]any{"name": rName, "region": "mtl"}),
+	)).String()
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 tests.ExpectOrganisation(t),
+		ProtoV6ProviderFactories: tests.ProtoV6Provider,
+		CheckDestroy:             tests.CheckDestroy(t.Context()),
+		Steps: []resource.TestStep{{
+			Config:      config,
+			ExpectError: regexp.MustCompile(`Region not available for this add-on`),
+		}},
+	})
+}
