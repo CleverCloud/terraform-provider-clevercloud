@@ -68,6 +68,10 @@ type Runtime struct {
 	AppFolder          types.String `tfsdk:"app_folder"`
 	Environment        types.Map    `tfsdk:"environment"`
 	ExposedEnvironment types.Map    `tfsdk:"exposed_environment"`
+
+	// pushURL is the HTTPS git remote of the application, set by FromApp.
+	// Not an attribute: the code push of a Create reads it from the plan.
+	pushURL string
 }
 
 // RuntimeV0 represents the schema v0 of Runtime (for state upgrades)

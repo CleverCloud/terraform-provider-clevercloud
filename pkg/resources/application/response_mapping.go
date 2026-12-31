@@ -35,6 +35,7 @@ func (r *Runtime) FromApp(ctx context.Context, res AppResponseProvider, diags *d
 	r.CancelOnPush = pkg.FromBool(app.CancelOnPush)
 	r.RedeployOnLinkedEnvChange = pkg.FromBool(app.RedeployOnLinkedEnvChange)
 	r.DeployURL = pkg.FromStr(pkg.Deref(app.DeployURL))
+	r.pushURL = pushRemote(app)
 
 	// The prior value goes in so the mapper can tell a null set from an empty one.
 	r.VHosts = helper.VHostsFromAPIHosts(ctx, VHostNames(app.Vhosts), r.VHosts, diags)

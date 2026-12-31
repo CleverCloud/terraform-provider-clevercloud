@@ -20,7 +20,9 @@ import (
 	"github.com/go-git/go-git/v5/storage/memory"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"go.clever-cloud.com/terraform-provider/pkg"
 	"go.clever-cloud.com/terraform-provider/pkg/attributes"
+	"go.clever-cloud.dev/sdk/models"
 )
 
 // GitDeploy pushes the configured repository to the Clever Cloud remote.
@@ -59,9 +61,18 @@ func GitDeploy(ctx context.Context, d *Deployment, cleverRemote, deployedCommit 
 	return commit, deployed
 }
 
-func gitDeploy(ctx context.Context, d Deployment, cleverRemote, deployedCommit string) (string, bool, diag.Diagnostics) {
-	cleverRemote = strings.Replace(cleverRemote, "git+ssh", "https", 1) // switch protocol
+// pushRemote is the HTTPS git remote the code of an application is pushed to:
+// the one the API returns, else the SSH deploy URL with its scheme switched,
+// which is only right when the git host serves both on their default ports.
+func pushRemote(app *models.ApplicationView) string {
+	if httpURL := pkg.Deref(app.Deployment.HTTPURL); httpURL != "" {
+		return httpURL
+	}
 
+	return strings.Replace(pkg.Deref(app.DeployURL), "git+ssh", "https", 1)
+}
+
+func gitDeploy(ctx context.Context, d Deployment, cleverRemote, deployedCommit string) (string, bool, diag.Diagnostics) {
 	repo, diags := OpenOrClone(ctx, d.Repository, WithCommit(d.Commit), WithBasicAuth(d.Username, d.Password))
 	if diags.HasError() {
 		return "", false, diags

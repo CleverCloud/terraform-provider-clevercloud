@@ -14,7 +14,7 @@ import (
 func Deploy(ctx context.Context, resource RuntimeResource, plan RuntimePlan, diags *diag.Diagnostics) {
 	runtime := plan.GetRuntimePtr()
 
-	commit, _ := GitDeploy(ctx, plan.ToDeployment(resource.GitAuth()), runtime.DeployURL.ValueString(), "", diags)
+	commit, _ := GitDeploy(ctx, plan.ToDeployment(resource.GitAuth()), runtime.pushURL, "", diags)
 	resolveUnknownCommit(runtime.Deployment, commit)
 }
 
