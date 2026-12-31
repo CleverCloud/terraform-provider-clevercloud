@@ -443,7 +443,7 @@ func TestAccNodejs_localRepoRecreated(t *testing.T) {
 			}
 			appID := rs.Primary.ID
 
-			deployments, err := tests.WaitForDeploymentsSettled(ctx, cc, appID, 10*time.Minute)
+			deployments, err := tests.WaitForDeploymentsSettled(ctx, cc, appID, expectedCount, 10*time.Minute)
 			if err != nil {
 				return err
 			}

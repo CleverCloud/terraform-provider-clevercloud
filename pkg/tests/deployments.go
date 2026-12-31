@@ -11,22 +11,40 @@ import (
 	"go.clever-cloud.dev/sdk/models"
 )
 
-// WaitForDeploymentsSettled polls the application deployments until every
-// one of them reached a final state (OK or FAIL) and returns them, most
-// recent first.
-func WaitForDeploymentsSettled(ctx context.Context, cc *client.Client, appID string, timeout time.Duration) ([]models.DeploymentView, error) {
+// WaitForDeploymentsSettled polls the application deployments until at least
+// minCount of them are listed and every one reached a final state (OK or
+// FAIL), and returns them, most recent first.
+//
+// minCount is the number of deployments the caller expects: the platform
+// lists a deployment some time after the push that triggers it, so the
+// previous ones, already settled, must not be taken for the whole list.
+func WaitForDeploymentsSettled(ctx context.Context, cc *client.Client, appID string, minCount int, timeout time.Duration) ([]models.DeploymentView, error) {
 	deadline, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 
+	listed := 0
 	for {
 		select {
 		case <-deadline.Done():
-			return nil, fmt.Errorf("timeout waiting for deployments of %s to settle: %w", appID, deadline.Err())
+			// the commit the platform holds tells a push that started no
+			// deployment from a push that never happened
+			commit := "unknown"
+			if appRes := pkg.SDK(cc).V2().Organisations().ID(ORGANISATION).Applications().Appid(appID).GetApplication(ctx); !appRes.HasError() {
+				commit = pkg.Deref(appRes.Payload().CommitID)
+			}
+			return nil, fmt.Errorf(
+				"timeout waiting for %d deployment(s) of %s to settle, last listed %d, application commit is %q: %w",
+				minCount, appID, listed, commit, deadline.Err(),
+			)
 		case <-ticker.C:
 			res := pkg.SDK(cc).V2().Organisations().ID(ORGANISATION).Applications().Appid(appID).Deployments().ListApplicationDeployments(deadline)
+			if deadline.Err() != nil {
+				// a request cut by the deadline carries no response to inspect
+				continue
+			}
 			if res.IsNotFoundError() {
 				continue
 			}
@@ -35,7 +53,8 @@ func WaitForDeploymentsSettled(ctx context.Context, cc *client.Client, appID str
 			}
 
 			deployments := *res.Payload()
-			if len(deployments) == 0 {
+			listed = len(deployments)
+			if listed == 0 || listed < minCount {
 				continue
 			}
 
