@@ -29,6 +29,9 @@ Sweepers are executed in the following order to respect dependencies:
 Sweepers only delete resources that:
 - Have names starting with `tf-test` prefix
 - Are in the organization specified by the `CC_ORGANISATION` environment variable
+- Were created more than one hour ago, for applications, add-ons and Kubernetes clusters
+
+The age rule protects the tests still running: every CI run sweeps the whole organisation when it ends, and several runs share it. Without it, the sweep of one run deleted the applications another run was testing. A run therefore leaves its own fresh leftovers to a later sweep. Network groups, add-on providers, Elasticsearch clusters and OAuth consumers carry no creation date and are still swept whatever their age.
 
 This ensures that only test resources created by the acceptance tests are deleted.
 
