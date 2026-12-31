@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.1](https://github.com/CleverCloud/terraform-provider-clevercloud/compare/v3.2.0...v3.2.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **application:** link dependencies before deploying on update ([d686cdf](https://github.com/CleverCloud/terraform-provider-clevercloud/commit/d686cdf3546ef433332fb2f8dbe349ac13de420b)), refs [#562](https://github.com/CleverCloud/terraform-provider-clevercloud/issues/562)
+* **application:** push the code to the HTTPS remote the API returns ([3444743](https://github.com/CleverCloud/terraform-provider-clevercloud/commit/34447435c11f2dbe510f60146d3bdb87f0541abf)), refs [#561](https://github.com/CleverCloud/terraform-provider-clevercloud/issues/561)
+
 ## [3.2.0](https://github.com/CleverCloud/terraform-provider-clevercloud/compare/v3.1.0...v3.2.0) (2026-12-11)
 
 
