@@ -5,12 +5,33 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	"go.clever-cloud.com/terraform-provider/pkg"
 	"go.clever-cloud.com/terraform-provider/pkg/tests"
 	"go.clever-cloud.dev/client"
 	"go.clever-cloud.dev/sdk/models"
 )
+
+// gracePeriod is the age under which a test resource is left alone: every
+// run sweeps the whole organisation when it ends, and a younger resource may
+// belong to a test of another run still in progress. It is longer than any
+// acceptance job; what a run leaves behind is swept by a later one.
+const gracePeriod = time.Hour
+
+// inUse reports whether a resource created at that time may still belong to a
+// running test. A zero time is an unknown creation date: the resource is swept.
+func inUse(created time.Time) bool {
+	return !created.IsZero() && time.Since(created) < gracePeriod
+}
+
+// unixMilli reads a creation date given in milliseconds, 0 when unknown.
+func unixMilli(ms int) time.Time {
+	if ms == 0 {
+		return time.Time{}
+	}
+	return time.UnixMilli(int64(ms))
+}
 
 // sweepNetworkgroups removes all test networkgroups
 func SweepNetworkgroups(region string) error {
@@ -83,6 +104,11 @@ func SweepApplications(region string) error {
 			continue
 		}
 
+		if inUse(unixMilli(app.CreationDate)) {
+			log.Printf("[INFO] Skipping application created less than %s ago: %s (%s)", gracePeriod, app.Name, app.ID)
+			continue
+		}
+
 		// Skip apps already marked for deletion
 		if app.State == "TO_DELETE" {
 			log.Printf("[INFO] Skipping application already marked for deletion: %s (%s)", app.Name, app.ID)
@@ -130,6 +156,11 @@ func SweepAddons(region string) error {
 	for _, addon := range *addonList {
 		// Only delete test resources (those starting with tf-test)
 		if !strings.HasPrefix(pkg.Deref(addon.Name), "tf-test") {
+			continue
+		}
+
+		if inUse(unixMilli(pkg.Deref(addon.CreationDate))) {
+			log.Printf("[INFO] Skipping addon created less than %s ago: %s (%s)", gracePeriod, pkg.Deref(addon.Name), pkg.Deref(addon.RealID))
 			continue
 		}
 
@@ -183,6 +214,11 @@ func SweepKubernetes(region string) error {
 	for _, cluster := range clusters {
 		// Only delete test resources (those starting with tf-test)
 		if !strings.HasPrefix(cluster.Name, "tf-test") {
+			continue
+		}
+
+		if inUse(cluster.CreationDate) {
+			log.Printf("[INFO] Skipping Kubernetes cluster created less than %s ago: %s (%s)", gracePeriod, cluster.Name, cluster.ID)
 			continue
 		}
 
