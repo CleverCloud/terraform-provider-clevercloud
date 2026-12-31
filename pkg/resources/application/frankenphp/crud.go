@@ -91,7 +91,6 @@ func (r *ResourceFrankenPHP) Update(ctx context.Context, req resource.UpdateRequ
 	// Secondary operations
 	application.SyncNetworkGroups(ctx, r, plan.ID.ValueString(), plan.Networkgroups, &res.Diagnostics)
 	application.SyncExposedVariables(ctx, r, plan.ID.ValueString(), plan.ExposedEnvironment, &res.Diagnostics)
-	application.SyncDependencies(ctx, r, plan.ID.ValueString(), plan.Dependencies, &res.Diagnostics)
 
 	// Second save: persist secondary operations results
 	res.Diagnostics.Append(res.State.Set(ctx, plan)...)

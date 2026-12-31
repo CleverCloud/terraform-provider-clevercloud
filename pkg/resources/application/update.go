@@ -131,6 +131,21 @@ func Update[T RuntimePlan](ctx context.Context, resource RuntimeResource, plan, 
 		tflog.Debug(ctx, "no env vars diff, no application restart")
 	}
 
+	// Dependencies are linked before anything deploys: the platform captures
+	// the environment when a deployment is requested, so instances started
+	// before the link would miss the variables of the new dependency (and
+	// keep those of a removed one).
+	linkDiags := diag.Diagnostics{}
+	SyncDependencies(ctx, resource, stateRuntime.ID.ValueString(), runtime.Dependencies, &linkDiags)
+	diags.Append(linkDiags...)
+
+	// The linked variables only reach the instances on a deployment. Not
+	// after a failed link: the environment would not be the planned one.
+	if !linkDiags.HasError() && dependenciesNeedRestart(runtime, stateRuntime) {
+		tflog.Debug(ctx, "dependencies diff, trigger a restart of the app")
+		triggerRestart = true
+	}
+
 	// A restart reuses the build cache and skips the build phase, env vars
 	// consumed at build time need a rebuild to be taken into account
 	triggerRebuild := false
@@ -174,6 +189,22 @@ func Update[T RuntimePlan](ctx context.Context, resource RuntimeResource, plan, 
 	}
 
 	return diags
+}
+
+// dependenciesNeedRestart reports whether the dependencies change between
+// state and plan. A null `dependencies` is not managed: nothing is linked,
+// nothing to deploy. `redeploy_on_linked_env_change` has no say here: it is
+// about a dependency whose own environment changes.
+func dependenciesNeedRestart(plan, state *Runtime) bool {
+	if plan.Dependencies.IsNull() || plan.Dependencies.IsUnknown() {
+		return false
+	}
+
+	// a null state is an application with no dependency
+	if state.Dependencies.IsNull() {
+		return len(plan.Dependencies.Elements()) > 0
+	}
+	return !plan.Dependencies.Equal(state.Dependencies)
 }
 
 // envKeysDiffer reports whether any of keys is added, removed or changed between both environments
