@@ -67,7 +67,7 @@ func UpdateApp(ctx context.Context, req UpdateReq) (*CreateRes, diag.Diagnostics
 	// happens when they differ
 	gitDeployed := false
 	if req.Deployment != nil {
-		res.TargetCommit, gitDeployed = GitDeploy(ctx, req.Deployment, pkg.Deref(res.Application.DeployURL), pkg.Deref(res.Application.CommitID), &diags)
+		res.TargetCommit, gitDeployed = GitDeploy(ctx, req.Deployment, pushRemote(&res.Application), pkg.Deref(res.Application.CommitID), &diags)
 		if diags.HasError() {
 			return res, diags
 		}
